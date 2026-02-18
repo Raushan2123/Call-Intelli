@@ -1,0 +1,58 @@
+# =========================
+# Environment / Secrets
+# =========================
+.env
+.env.*
+*.key
+*.pem
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+ENV/
+call_intelli/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# =========================
+# Logs
+# =========================
+*.log
+
+# =========================
+# Local runtime volumes / artifacts
+# =========================
+data/
+faiss/
+exports/
+reports/
+
+# =========================
+# Windows OS files
+# =========================
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# =========================
+# Windows Editors / IDEs
+# =========================
+.vscode/
+.idea/
+
+# =========================
+# Docker
+# =========================
+*.pid

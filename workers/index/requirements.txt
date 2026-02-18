@@ -1,0 +1,7 @@
+aiokafka==0.10.0
+redis==5.0.8
+pymongo==4.8.0
+numpy==1.26.4
+faiss-cpu==1.8.0
+sentence-transformers==2.7.0
+torch==2.3.1

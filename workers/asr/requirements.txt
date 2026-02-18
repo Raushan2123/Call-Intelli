@@ -1,0 +1,7 @@
+aiokafka==0.10.0
+redis==5.0.8
+pymongo==4.8.0
+
+# Optional (real ASR)
+faster-whisper==1.1.0
+numpy==1.26.4

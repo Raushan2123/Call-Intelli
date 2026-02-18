@@ -1,0 +1,127 @@
+# version: "3.9"
+
+services:
+  kafka:
+    image: redpandadata/redpanda:latest
+    container_name: call-intel-redpanda
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp=1
+      - --memory=1G
+      - --reserve-memory=0M
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=PLAINTEXT://0.0.0.0:9092,OUTSIDE://0.0.0.0:19092
+      - --advertise-kafka-addr=PLAINTEXT://kafka:9092,OUTSIDE://localhost:19092
+      - --pandaproxy-addr=0.0.0.0:8082
+      - --advertise-pandaproxy-addr=kafka:8082
+    ports:
+      - "9092:9092"
+      - "19092:19092"
+      - "9644:9644"
+
+
+  console:
+    image: redpandadata/console:latest
+    container_name: call-intel-console
+    environment:
+      - KAFKA_BROKERS=kafka:9092
+    ports:
+      - "8080:8080"
+    depends_on:
+      - kafka
+
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  postgres:
+    image: postgres:16
+    environment:
+      - POSTGRES_USER=app
+      - POSTGRES_PASSWORD=app
+      - POSTGRES_DB=callintel
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    environment:
+      - KAFKA_BOOTSTRAP=kafka:9092
+      - REDIS_URL=redis://redis:6379/0
+      - POSTGRES_DSN=postgresql+psycopg2://app:app@postgres:5432/callintel
+      - MONGO_URI=mongodb://mongo:27017
+      - STORAGE_DIR=/data
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data
+      - ./faiss:/faiss
+    depends_on:
+      - kafka
+      - redis
+      - postgres
+      - mongo
+
+  asr_worker:
+    build:
+      context: .
+      dockerfile: workers/asr/Dockerfile
+    restart: unless-stopped
+    environment:
+      - KAFKA_BOOTSTRAP=kafka:9092
+      - REDIS_URL=redis://redis:6379/0
+      - MONGO_URI=mongodb://mongo:27017
+      - STORAGE_DIR=/data
+      - ASR_PROVIDER=stub
+      - WHISPER_MODEL=tiny
+    volumes:
+      - ./data:/data
+    depends_on:
+      - kafka
+      - redis
+      - mongo
+
+  analysis_worker:
+    build:
+      context: .
+      dockerfile: workers/analysis/Dockerfile
+    restart: unless-stopped
+    environment:
+      - KAFKA_BOOTSTRAP=kafka:9092
+      - REDIS_URL=redis://redis:6379/0
+      - MONGO_URI=mongodb://mongo:27017
+    depends_on:
+      - kafka
+      - redis
+      - mongo
+
+  index_worker:
+    build:
+      context: .
+      dockerfile: workers/index/Dockerfile
+    restart: unless-stopped
+    environment:
+      - KAFKA_BOOTSTRAP=kafka:9092
+      - REDIS_URL=redis://redis:6379/0
+      - MONGO_URI=mongodb://mongo:27017
+      - FAISS_DIR=/faiss
+    volumes:
+      - ./faiss:/faiss
+    depends_on:
+      - kafka
+      - redis
+      - mongo
