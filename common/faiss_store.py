@@ -1,12 +1,12 @@
 import json
-import os
 from pathlib import Path
 from typing import Dict, Any, List
 
 import numpy as np
 import faiss
 
-from common.embeddings import embed_text, EMBED_DIM
+from common.embeddings import embed_text
+
 
 class FaissStore:
     def __init__(self, faiss_dir: str):
@@ -21,7 +21,8 @@ class FaissStore:
         self._loaded_mtime = -1.0
 
     def _new_index(self):
-        base = faiss.IndexFlatIP(EMBED_DIM)     # cosine if vectors are normalized
+        dim = int(embed_text("dim probe").shape[0])
+        base = faiss.IndexFlatIP(dim)  # cosine if vectors are normalized
         return faiss.IndexIDMap2(base)
 
     def _load_meta(self):
@@ -56,7 +57,7 @@ class FaissStore:
         self.load_if_changed()
 
         vid = self._next_vid()
-        vec = embed_text(text)
+        vec = embed_text(text).astype("float32")
         self._index.add_with_ids(vec.reshape(1, -1), np.array([vid], dtype="int64"))
 
         record = {"vid": vid, **meta}
@@ -73,7 +74,7 @@ class FaissStore:
         if self._index.ntotal == 0:
             return []
 
-        qv = embed_text(query).reshape(1, -1)
+        qv = embed_text(query).astype("float32").reshape(1, -1)
         D, I = self._index.search(qv, k)
 
         out = []

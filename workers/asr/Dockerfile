@@ -2,7 +2,6 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# ffmpeg for mp3/wav decoding
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libgomp1 \
   && rm -rf /var/lib/apt/lists/*
 

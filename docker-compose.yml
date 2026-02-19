@@ -8,19 +8,28 @@ services:
       - redpanda
       - start
       - --overprovisioned
-      - --smp=1
-      - --memory=1G
-      - --reserve-memory=0M
-      - --node-id=0
+      - --smp
+      - "1"
+      - --memory
+      - "1G"
+      - --reserve-memory
+      - "0M"
+      - --node-id
+      - "0"
       - --check=false
-      - --kafka-addr=PLAINTEXT://0.0.0.0:9092,OUTSIDE://0.0.0.0:19092
-      - --advertise-kafka-addr=PLAINTEXT://kafka:9092,OUTSIDE://localhost:19092
-      - --pandaproxy-addr=0.0.0.0:8082
-      - --advertise-pandaproxy-addr=kafka:8082
+      - --kafka-addr
+      - internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr
+      - internal://kafka:9092,external://localhost:19092
+      - --rpc-addr
+      - 0.0.0.0:33145
+      - --advertise-rpc-addr
+      - kafka:33145
     ports:
       - "9092:9092"
       - "19092:19092"
       - "9644:9644"
+
 
 
   console:
@@ -65,11 +74,16 @@ services:
       - POSTGRES_DSN=postgresql+psycopg2://app:app@postgres:5432/callintel
       - MONGO_URI=mongodb://mongo:27017
       - STORAGE_DIR=/data
+      - FAISS_DIR=/faiss
+      - EMBED_PROVIDER=sbert
+      - SBERT_MODEL=sentence-transformers/all-MiniLM-L6-v2
+      - HF_HOME=/models
     ports:
       - "8000:8000"
     volumes:
       - ./data:/data
       - ./faiss:/faiss
+      - model_cache:/models
     depends_on:
       - kafka
       - redis
@@ -86,10 +100,16 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - MONGO_URI=mongodb://mongo:27017
       - STORAGE_DIR=/data
-      - ASR_PROVIDER=stub
+      # - ASR_PROVIDER=stub
       - WHISPER_MODEL=tiny
+      - ASR_PROVIDER=whisper
+      - WHISPER_MODEL=small.en
+      - WHISPER_DEVICE=cpu
+      - WHISPER_COMPUTE_TYPE=int8
+      - HF_HOME=/models
     volumes:
       - ./data:/data
+      - model_cache:/models
     depends_on:
       - kafka
       - redis
@@ -104,6 +124,14 @@ services:
       - KAFKA_BOOTSTRAP=kafka:9092
       - REDIS_URL=redis://redis:6379/0
       - MONGO_URI=mongodb://mongo:27017
+      - FAISS_DIR=/faiss
+      - EMBED_PROVIDER=sbert
+      - SBERT_MODEL=sentence-transformers/all-MiniLM-L6-v2
+      - SENTIMENT_MODEL=distilbert-base-uncased-finetuned-sst-2-english
+      - HF_HOME=/models
+    volumes:
+    - ./data:/data
+    - model_cache:/models
     depends_on:
       - kafka
       - redis
@@ -119,9 +147,17 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - MONGO_URI=mongodb://mongo:27017
       - FAISS_DIR=/faiss
+      - EMBED_PROVIDER=sbert
+      - SBERT_MODEL=sentence-transformers/all-MiniLM-L6-v2
+      - HF_HOME=/models
     volumes:
       - ./faiss:/faiss
+      - model_cache:/models
     depends_on:
       - kafka
       - redis
       - mongo
+
+volumes:
+  model_cache:
+
